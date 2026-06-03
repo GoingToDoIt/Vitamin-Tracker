@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vitamin Tracker</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    max-width: 700px;
+    margin: 20px auto;
+    padding: 20px;
+    background: #f4f4f4;
+}
+
+h1 {
+    text-align: center;
+}
+
+.card {
+    background: white;
+    padding: 15px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+}
+
+input, button {
+    padding: 10px;
+    margin: 5px;
+}
+
+button {
+    cursor: pointer;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.taken {
+    text-decoration: line-through;
+    color: gray;
+}
+
+.actions button {
+    margin-left: 5px;
+}
+
+#addForm {
+    background: white;
+    padding: 15px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+}
+</style>
+</head>
+<body>
+
+<h1>💊 Daily Vitamin Tracker</h1>
+
+<div id="addForm">
+    <input type="text" id="name" placeholder="Vitamin / Pill Name">
+    <input type="time" id="time">
+    <button onclick="addItem()">Add</button>
+</div>
+
+<div id="list"></div>
+
+<script>
+let items = JSON.parse(localStorage.getItem('vitamins')) || [];
+
+function todayString() {
+    return new Date().toISOString().split('T')[0];
+}
+
+function resetIfNewDay() {
+    const lastReset = localStorage.getItem('lastReset');
+
+    if (lastReset !== todayString()) {
+        items.forEach(item => item.taken = false);
+
+        localStorage.setItem('lastReset', todayString());
+        saveItems();
+    }
+}
+
+function saveItems() {
+    localStorage.setItem('vitamins', JSON.stringify(items));
+    render();
+}
+
+function addItem() {
+    const name = document.getElementById('name').value.trim();
+    const time = document.getElementById('time').value;
+
+    if (!name || !time) {
+        alert('Enter both name and time.');
+        return;
+    }
+
+    items.push({
+        id: Date.now(),
+        name,
+        time,
+        taken: false
+    });
+
+    document.getElementById('name').value = '';
+    document.getElementById('time').value = '';
+
+    saveItems();
+}
+
+function toggleTaken(id) {
+    const item = items.find(i => i.id === id);
+    item.taken = !item.taken;
+    saveItems();
+}
+
+function deleteItem(id) {
+    items = items.filter(i => i.id !== id);
+    saveItems();
+}
+
+function editItem(id) {
+    const item = items.find(i => i.id === id);
+
+    const newName = prompt('Edit name:', item.name);
+    if (newName === null) return;
+
+    const newTime = prompt('Edit time (HH:MM):', item.time);
+    if (newTime === null) return;
+
+    item.name = newName;
+    item.time = newTime;
+
+    saveItems();
+}
+
+function render() {
+    const list = document.getElementById('list');
+
+    items.sort((a,b) => a.time.localeCompare(b.time));
+
+    list.innerHTML = '';
+
+    items.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'card';
+
+        div.innerHTML = `
+            <div class="row">
+                <div>
+                    <input
+                        type="checkbox"
+                        ${item.taken ? 'checked' : ''}
+                        onchange="toggleTaken(${item.id})">
+
+                    <span class="${item.taken ? 'taken' : ''}">
+                        ${item.name}
+                    </span>
+                </div>
+
+                <div>
+                    ${item.time}
+                </div>
+
+                <div class="actions">
+                    <button onclick="editItem(${item.id})">
+                        Edit
+                    </button>
+
+                    <button onclick="deleteItem(${item.id})">
+                        Delete
+                    </button>
+                </div>
+            </div>
+        `;
+
+        list.appendChild(div);
+    });
+}
+
+resetIfNewDay();
+render();
+</script>
+
+</body>
+</html>
